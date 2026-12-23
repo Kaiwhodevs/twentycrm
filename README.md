@@ -44,20 +44,16 @@ Full documentation lives in the chart's README:
 │       ├── ci/                 # values used by automated install tests
 │       ├── examples/           # ready-to-use values files
 │       └── README.md           # chart documentation
-├── .github/workflows/          # release automation (see below)
 ├── artifacthub-repo.yml        # Artifact Hub repository metadata
 ├── CONTRIBUTING.md
 ├── SECURITY.md
 └── LICENSE
 ```
 
-## Automation
+## Releases
 
-| Workflow | Trigger | Purpose |
-| --- | --- | --- |
-| `check-upstream-release.yml` | every 6 h | Detect new Twenty releases and bump + tag the chart |
-| `release-chart.yml` | tag `v*` | Package, push to GHCR, and cosign-sign the chart |
-| `publish-artifacthub-metadata.yml` | `artifacthub-repo.yml` change | Publish repo metadata for the Verified Publisher badge |
+The chart is no longer updated automatically: the GitHub workflows that tracked new Twenty releases, published the chart and
+signed it were removed on Dec 23, 2026. Published versions stay available on GHCR.
 
 See [`charts/twentycrm/README.md`](charts/twentycrm/README.md) for
 configuration, production usage, upgrades, and signature verification.

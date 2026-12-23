@@ -35,7 +35,7 @@ Artifact Hub:  https://artifacthub.io/packages/helm/twentycrm/twentycrm
 - [Configuration reference](#configuration-reference)
 - [Security & supply chain](#security--supply-chain)
 - [How it works](#how-it-works)
-- [Releases & automation](#releases--automation)
+- [Releases](#releases)
 - [License](#license)
 
 ---
@@ -368,28 +368,19 @@ cosign verify ghcr.io/kaiwhodevs/twentycrm:v2.8.3 \
 
 ---
 
-## Releases & automation
+## Releases
 
-Two GitHub Actions keep the chart in lockstep with upstream:
-
-1. **`check-upstream-release.yml`** (every 6 h) - compares the latest
-   `twentyhq/twenty` release to `Chart.yaml`. On a newer one it bumps `Chart.yaml` +
-   `values.yaml`, commits, and pushes a matching `vX.Y.Z` tag.
-2. **`release-chart.yml`** (on that tag) - lints, `helm package`s, `helm push`es to
-   GHCR, and **cosign-signs** the artifact.
-
-A third workflow, **`publish-artifacthub-metadata.yml`**, publishes
-`artifacthub-repo.yml` to GHCR for the Verified Publisher badge.
-
-> **One-time setup:** the bump workflow needs a repo secret **`RELEASE_PAT`** (a
-> fine-grained PAT with `Contents: write`) so its tag push can trigger the release
-> workflow - the default `GITHUB_TOKEN` can't trigger other workflows.
-
-Cut a release manually any time:
+The chart no longer follows upstream automatically (the release workflows were removed on Dec 23, 2026). To publish a version
+by hand, update `Chart.yaml` and `values.yaml`, then:
 
 ```bash
-git tag v2.8.3 && git push origin v2.8.3
+helm lint charts/twentycrm && helm package charts/twentycrm --destination dist
+helm push dist/twentycrm-<version>.tgz oci://ghcr.io/kaiwhodevs
+cosign sign ghcr.io/kaiwhodevs/twentycrm@<digest>
 ```
+
+Versions signed by hand carry the signer's own identity, so the verification command above only fits versions released by the
+old workflow.
 
 ---
 

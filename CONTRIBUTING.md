@@ -37,8 +37,8 @@ helm template twenty charts/twentycrm \
 - Update `values.schema.json` and the README configuration table when you add or
   rename a value.
 - Run `helm lint` and `kubeconform` before opening a pull request.
-- Do not bump `Chart.yaml`/`values.yaml` versions by hand - the
-  `check-upstream-release.yml` workflow tracks upstream releases automatically.
+- Bump `Chart.yaml` and `values.yaml` together when moving to a new Twenty release;
+  nothing does it automatically.
 
 ## Versioning
 

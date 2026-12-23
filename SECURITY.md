@@ -2,7 +2,7 @@
 
 ## Supply chain
 
-Every released chart is:
+Every chart released before Dec 23, 2026 is:
 
 - **Signed with [cosign](https://github.com/sigstore/cosign)** (keyless, via GitHub
   Actions OIDC) and recorded in the Rekor transparency log.

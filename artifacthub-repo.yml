@@ -1,6 +1,6 @@
 # Artifact Hub repository metadata.
 # Published to GHCR as oci://ghcr.io/kaiwhodevs/twentycrm:artifacthub.io
-# by .github/workflows/publish-artifacthub-metadata.yml.
+# with `oras push` (no longer automatic).
 #
 # repositoryID enables the "Verified Publisher" badge: Artifact Hub matches this
 # against the repository you registered (Control Panel -> Repositories -> ID).

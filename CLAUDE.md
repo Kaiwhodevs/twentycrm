@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A production Helm chart for [Twenty CRM](https://github.com/twentyhq/twenty), distributed via **OCI on GHCR** at `oci://ghcr.io/kaiwhodevs/twentycrm`. The chart mirrors the official [twenty-docker `docker-compose.yml`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-docker/docker-compose.yml) — same services (`server`, `worker`, `db`, `redis`), same env vars, same defaults. The single chart lives in `charts/twentycrm/`; everything at repo root (README, workflows, `artifacthub-repo.yml`) is packaging/distribution scaffolding.
+A production Helm chart for [Twenty CRM](https://github.com/twentyhq/twenty), distributed via **OCI on GHCR** at `oci://ghcr.io/kaiwhodevs/twentycrm`. The chart mirrors the official [twenty-docker `docker-compose.yml`](https://github.com/twentyhq/twenty/blob/main/packages/twenty-docker/docker-compose.yml) — same services (`server`, `worker`, `db`, `redis`), same env vars, same defaults. The single chart lives in `charts/twentycrm/`; everything at repo root (README, `artifacthub-repo.yml`) is packaging/distribution scaffolding.
 
 ## Commands
 
@@ -59,16 +59,11 @@ curl -s "https://hub.docker.com/v2/repositories/twentycrm/twenty/tags/?page_size
 
 Versions are **`v`-prefixed** (`version: v2.8.3`), which Helm flags as non-SemVerV2 but accepts — this is deliberate so the git tag, Chart version, and image tag are identical.
 
-Three workflows chain:
-1. `check-upstream-release.yml` (cron every 6h) — compares Docker Hub's newest deployable tag against `Chart.yaml .version`; on a newer one it bumps `version`, `appVersion`, `values.yaml image.tag`, and the `artifacthub.io/images` annotation, commits, and pushes a `v*` git tag. Requires the **`RELEASE_PAT`** secret (a Contents-write PAT) — `GITHUB_TOKEN` deliberately cannot trigger the release workflow. If the chart looks stale vs Docker Hub, suspect an expired `RELEASE_PAT`.
-2. `release-chart.yml` (on `v*` tag push) — verifies tag == `Chart.yaml .version`, `helm package`, `helm push` to GHCR, then **cosign keyless** sign (OIDC) → "Signed" badge.
-3. `publish-artifacthub-metadata.yml` (on change to `artifacthub-repo.yml`) — `oras push`es it to the `:artifacthub.io` OCI tag.
-
-To re-release by hand, move the tag to the desired commit and push it (`git tag -f vX.Y.Z <sha>; git push -f origin vX.Y.Z`).
+Nothing tracks upstream or releases the chart automatically: the three GitHub workflows were removed on Dec 23, 2026. To publish by hand, see "Releases" in `charts/twentycrm/README.md`; `artifacthub-repo.yml` is pushed to the `:artifacthub.io` tag with `oras push`.
 
 ## ArtifactHub gotchas (learned the hard way)
 
 - **OCI change-detection hashes only the set of semver version tags** (`sha256(join(versions,","))` in AH's source). Re-releasing the **same** version (new manifest digest, same tag string) does **not** trigger a reprocess — AH never re-reads metadata, so verification/values-schema changes won't take. To force a reprocess you must change the version *set* (publish a new tag). A throwaway **prerelease** like `vX.Y.Z-1` works and sorts *below* the release so it doesn't become "latest"; `main` stays clean if you push it as a **tag-only** commit (not merged).
 - **Verified Publisher** requires `artifacthub-repo.yml`'s `repositoryID` to equal the repo's ID in the AH control panel, published to the `:artifacthub.io` tag, AND a reprocess (see above). Recreating the AH repo mints a **new** repositoryID — you must update `artifacthub-repo.yml` and re-publish, then force a reprocess.
-- **Same-version re-releases orphan GHCR manifests** (Helm stamps a fresh timestamp → new digest; the old chart manifest + its `.sig` become untagged orphans). Deleting non-semver tags (`.sig`, `artifacthub.io`) and untagged manifests is safe and does **not** change AH's version-set hash, so it won't trigger a reprocess. Deletion needs a `delete:packages` token (the `RELEASE_PAT` is Contents-only), so it's a manual GHCR-UI step.
-- The `artifacthub.io/images` annotation IS bumped in lockstep with `version`/`appVersion` (the auto-bumper `sed`s it). The chart **`icon` is deliberately NOT** — it stays pinned to a fixed working ref. Twenty changed its git-tag scheme to `twenty/vX.Y.0`, so a raw ref like `.../twenty/v2.11.2/...logo.svg` **404s**; the logo is version-independent, so leave the icon pinned to a ref that resolves (currently `v2.8.3`) rather than chasing the app version.
+- **Same-version re-releases orphan GHCR manifests** (Helm stamps a fresh timestamp → new digest; the old chart manifest + its `.sig` become untagged orphans). Deleting non-semver tags (`.sig`, `artifacthub.io`) and untagged manifests is safe and does **not** change AH's version-set hash, so it won't trigger a reprocess. Deletion needs a `delete:packages` token, so it's a manual GHCR-UI step.
+- The `artifacthub.io/images` annotation IS bumped in lockstep with `version`/`appVersion`. The chart **`icon` is deliberately NOT** — it stays pinned to a fixed working ref. Twenty changed its git-tag scheme to `twenty/vX.Y.0`, so a raw ref like `.../twenty/v2.11.2/...logo.svg` **404s**; the logo is version-independent, so leave the icon pinned to a ref that resolves (currently `v2.8.3`) rather than chasing the app version.
